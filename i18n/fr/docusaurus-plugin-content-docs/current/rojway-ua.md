@@ -15,7 +15,7 @@ Le Seeder peut rejoindre Emo pour cap la rift en Gloom avec le Vampiric Annivers
 
 ## Équipement et consommables
 
-Utilisez l'[équipement ua](/tactics/gear/ua) et les pcons indiqués sur cette page.
+Utilisez l'[équipement Smiter](/tactics/gear/smiting-monk) et les pcons indiqués sur cette page.
 
 [gear name="Pièce supplémentaire de Faveur divine supérieure"]
 [armor piece="Leg" rune="Rune of Superior Divine Favor +3 / Health -75" insignia="Radiant Insignia / +2 energy" rating=60]

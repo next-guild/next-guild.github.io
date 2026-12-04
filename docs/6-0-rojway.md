@@ -42,7 +42,7 @@ C-target management is shared: anyone with [You Move Like a Dwarf!] plus either 
 
 ## Gear and consumables
 
-TK, IAU, and MLK use [Smiter gear](/tactics/gear/smiting-monk), with the same pcons as mesmers. Caller uses [Mesmer gear](/tactics/gear/mesmer) and UA uses UA gear; MT, TT, and Emo keep their usual gear and pcons. Role-specific title requirements are listed on each role page.
+TK, IAU, MLK, and Seeder use [Smiter gear](/tactics/gear/smiting-monk), with the same pcons as mesmers. Caller uses [Mesmer gear](/tactics/gear/mesmer); MT, TT, and Emo keep their usual gear and pcons. Role-specific title requirements are listed on each role page.
 
 ## City wall
 

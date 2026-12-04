@@ -42,7 +42,7 @@ La gestion des C-targets est partagée : toute personne avec [You Move Like a Dw
 
 ## Équipement et consommables
 
-TK, IAU et MLK utilisent l'[équipement Smiter](/tactics/gear/smiting-monk), avec les mêmes pcons que les mesmers. Caller utilise l'[équipement Mesmer](/tactics/gear/mesmer) et UA l'équipement UA ; MT, TT et Emo gardent leurs équipements et pcons habituels. Les titres spécifiques sont indiqués sur chaque page de rôle.
+TK, IAU, MLK et Seeder utilisent l'[équipement Smiter](/tactics/gear/smiting-monk), avec les mêmes pcons que les mesmers. Caller utilise l'[équipement Mesmer](/tactics/gear/mesmer) ; MT, TT et Emo gardent leurs équipements et pcons habituels. Les titres spécifiques sont indiqués sur chaque page de rôle.
 
 ## City wall
 
