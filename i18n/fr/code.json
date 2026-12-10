@@ -538,5 +538,131 @@
   },
   "about.officers": {
     "message": "Officiers"
+  },
+  "capeDesigner.title": {
+    "message": "Créateur d’emblèmes de guilde"
+  },
+  "capeDesigner.description": {
+    "message": "Créez une cape de guilde, choisissez ses couleurs et exportez un PNG transparent."
+  },
+  "capeDesigner.preview": {
+    "message": "Aperçu de la cape"
+  },
+  "capeDesigner.download": {
+    "message": "Télécharger le PNG"
+  },
+  "capeDesigner.random": {
+    "message": "Au hasard"
+  },
+  "capeDesigner.reset": {
+    "message": "Réinitialiser"
+  },
+  "capeDesigner.layers": {
+    "message": "Couches de la cape"
+  },
+  "capeDesigner.colors": {
+    "message": "Couleurs"
+  },
+  "capeDesigner.palette": {
+    "message": "Palette de référence"
+  },
+  "capeDesigner.lightness": {
+    "message": "Luminosité"
+  },
+  "capeDesigner.import": {
+    "message": "Importer un calque PNG"
+  },
+  "capeDesigner.importHelp": {
+    "message": "Utilisez un PNG transparent. Les pixels visibles prennent la couleur du calque."
+  },
+  "capeDesigner.detailPng": {
+    "message": "PNG du motif"
+  },
+  "capeDesigner.emblemPng": {
+    "message": "PNG de l’emblème"
+  },
+  "capeDesigner.remove": {
+    "message": "Retirer l’image"
+  },
+  "capeDesigner.importError": {
+    "message": "Impossible d’ouvrir cette image. Choisissez un PNG valide."
+  },
+  "capeDesigner.reference": {
+    "message": "Illustrations des capes © ArenaNet. Outil créé par des fans. La palette de référence reproduit approximativement les couleurs du jeu."
+  },
+  "capeDesigner.wiki": {
+    "message": "Catalogue des capes du wiki Guild Wars"
+  },
+  "capeDesigner.field.shape": {
+    "message": "Forme de la cape"
+  },
+  "capeDesigner.field.detail": {
+    "message": "Motif"
+  },
+  "capeDesigner.field.emblem": {
+    "message": "Emblème"
+  },
+  "capeDesigner.field.trim": {
+    "message": "Bordure"
+  },
+  "capeDesigner.layer.backgroundColor": {
+    "message": "Fond"
+  },
+  "capeDesigner.layer.detailColor": {
+    "message": "Motif"
+  },
+  "capeDesigner.layer.emblemColor": {
+    "message": "Emblème"
+  },
+  "capeDesigner.option.none": {
+    "message": "Aucun"
+  },
+  "capeDesigner.option.normal": {
+    "message": "Normale"
+  },
+  "capeDesigner.option.bronze": {
+    "message": "Bronze"
+  },
+  "capeDesigner.option.silver": {
+    "message": "Argent"
+  },
+  "capeDesigner.option.gold": {
+    "message": "Or"
+  },
+  "capeDesigner.option.blue": {
+    "message": "Bleu"
+  },
+  "capeDesigner.option.green": {
+    "message": "Vert"
+  },
+  "capeDesigner.option.orange": {
+    "message": "Orange"
+  },
+  "capeDesigner.option.pink": {
+    "message": "Rose"
+  },
+  "capeDesigner.option.purple": {
+    "message": "Violet"
+  },
+  "capeDesigner.option.red": {
+    "message": "Rouge"
+  },
+  "capeDesigner.option.obsidian": {
+    "message": "Obsidienne"
+  },
+  "capeDesigner.numbered.shape": {
+    "message": "Forme {number}"
+  },
+  "capeDesigner.numbered.detail": {
+    "message": "Motif {number}"
+  },
+  "capeDesigner.numbered.emblem": {
+    "message": "Emblème {number}"
+  },
+  "capeDesigner.loading": {
+    "message": "Chargement des illustrations…"
+  },
+  "capeDesigner.assetError": {
+    "message": "Impossible de charger cette illustration de cape. Essayez de choisir un autre calque."
   }
 }

@@ -1,0 +1,283 @@
+.page {
+    width: min(100% - 2rem, 67rem);
+    margin: 0 auto;
+    padding: clamp(2rem, 5vw, 4.5rem) 0;
+}
+
+.heading {
+    margin-bottom: 1.65rem;
+}
+
+.heading h1 {
+    margin-bottom: 0.4rem;
+    font-size: clamp(2rem, 4.7vw, 3.5rem);
+    letter-spacing: -0.045em;
+}
+
+.heading p,
+.reference,
+.imports p {
+    margin: 0;
+    color: #cabbdb;
+}
+
+.workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.preview,
+.controls {
+    min-width: 0;
+    border: 1px solid #392e4a;
+    border-radius: 0.85rem;
+    background: #171021;
+}
+
+.preview {
+    overflow: hidden;
+}
+
+.stage {
+    display: grid;
+    justify-items: center;
+    position: relative;
+    background: radial-gradient(ellipse at 50% 32%, #312040 0%, #150f1e 58%, #0c0812 100%);
+}
+
+.previewStatus {
+    position: absolute;
+    inset: auto 0.75rem 0.75rem;
+    margin: 0;
+    border-radius: 0.3rem;
+    padding: 0.35rem;
+    background: #171021;
+    text-align: center;
+    font-size: 0.85rem;
+}
+
+.stage canvas {
+    display: block;
+    width: min(83%, 20rem);
+    height: auto;
+    filter: drop-shadow(0 1rem 1.1rem #0009);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border-top: 1px solid #392e4a;
+    padding: 0.9rem;
+}
+
+.actions button,
+.colorLayers button,
+.remove {
+    border: 1px solid #574365;
+    border-radius: 0.44rem;
+    padding: 0.5rem 0.75rem;
+    background: #231830;
+    color: #f0e9ff;
+    font: inherit;
+    font-size: 0.86rem;
+    cursor: pointer;
+}
+
+.actions button:hover,
+.colorLayers button:hover,
+.colorLayers button[aria-pressed='true'],
+.remove:hover {
+    background: #372449;
+    border-color: #b976db;
+}
+
+.actions .primary {
+    border-color: #deb0ff;
+    background: #deb0ff;
+    color: #24122f;
+    font-weight: 700;
+}
+
+.actions .primary:hover {
+    background: #efd4ff;
+}
+
+.actions .primary:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.controls {
+    display: grid;
+    gap: 1.2rem;
+    padding: 1.15rem;
+}
+
+.controls h2 {
+    margin-bottom: 0.7rem;
+    font-size: 1.06rem;
+}
+
+.selects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+.selects label {
+    display: grid;
+    gap: 0.3rem;
+    font-size: 0.86rem;
+}
+
+.layerLabel {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.trimSwatch,
+.colorLayers span {
+    width: 0.78rem;
+    height: 0.78rem;
+    border: 1px solid #ffffff66;
+    border-radius: 50%;
+}
+
+.selects select {
+    width: 100%;
+    min-height: 2.4rem;
+    border: 1px solid #574365;
+    border-radius: 0.44rem;
+    padding: 0.36rem 0.55rem;
+    background: #120c1c;
+    color: #f0e9ff;
+    font: inherit;
+}
+
+.colorLayers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.7rem;
+}
+
+.colorLayers button {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.swatches {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 0.38rem;
+    margin-bottom: 0.7rem;
+}
+
+.swatches button {
+    min-height: 1.85rem;
+    border: 1px solid #ffffff53;
+    border-radius: 0.35rem;
+    cursor: pointer;
+}
+
+.swatches button:hover,
+.swatches button[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 2px #fff;
+}
+
+.lightness {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 2ch;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.86rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.lightness input {
+    width: 100%;
+    min-height: 1.8rem;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.lightness input::-webkit-slider-runnable-track {
+    height: 0.45rem;
+    border: 1px solid #ffffff53;
+    border-radius: 0.25rem;
+    background: linear-gradient(90deg, var(--dye-dark), var(--dye-light));
+}
+
+.lightness input::-moz-range-track {
+    height: 0.35rem;
+    border: 1px solid #ffffff53;
+    border-radius: 0.25rem;
+    background: linear-gradient(90deg, var(--dye-dark), var(--dye-light));
+}
+
+.lightness input::-webkit-slider-thumb {
+    appearance: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: -0.34rem;
+    border: 1px solid #514060;
+    border-radius: 50%;
+    background: #f0e9ff;
+}
+
+.lightness input::-moz-range-thumb {
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 1px solid #514060;
+    border-radius: 50%;
+    background: #f0e9ff;
+}
+
+.imports {
+    border-top: 1px solid #392e4a;
+    padding-top: 0.75rem;
+    font-size: 0.86rem;
+}
+
+.imports summary {
+    cursor: pointer;
+    color: #edccff;
+}
+
+.imports p {
+    margin-block: 0.5rem;
+}
+
+.imports input {
+    width: 100%;
+}
+
+.remove {
+    margin-top: 0.4rem;
+}
+
+.reference {
+    font-size: 0.8rem;
+}
+
+.page :is(button, input, select, summary):focus-visible {
+    outline: 2px solid #edccff;
+    outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+    .workbench {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stage canvas {
+        width: min(68%, 16rem);
+    }
+}

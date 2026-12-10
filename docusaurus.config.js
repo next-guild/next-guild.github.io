@@ -103,6 +103,11 @@ const config = {
                     position: 'right',
                 },
                 {
+                    to: '/guild-emblem-designer',
+                    label: 'Cape Designer',
+                    position: 'right',
+                },
+                {
                     to: '/about',
                     label: 'About',
                     position: 'right',

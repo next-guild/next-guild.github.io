@@ -6,5 +6,9 @@
   "item.label.Discord": {
     "message": "Discord",
     "description": "Navbar item with label Discord"
+  },
+  "item.label.Cape Designer": {
+    "message": "Créateur de capes",
+    "description": "Navbar item with label Cape Designer"
   }
 }
