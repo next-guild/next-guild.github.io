@@ -9,16 +9,16 @@ export const emblems = [none, ...catalog.emblems];
 // Fixed trim tints estimated from the in-game cape examples.
 export const trims = [
     { id: 'normal', label: 'Normal' },
-    { id: 'bronze', label: 'Bronze', color: '#a35526' },
+    { id: 'bronze', label: 'Bronze', color: '#a6501e' },
     { id: 'silver', label: 'Silver', color: '#b9b8c2' },
-    { id: 'gold', label: 'Gold', color: '#c7a439' },
-    { id: 'blue', label: 'Blue', color: '#244eb4' },
-    { id: 'green', label: 'Green', color: '#24985d' },
-    { id: 'orange', label: 'Orange', color: '#c66a20' },
-    { id: 'pink', label: 'Pink', color: '#a92a61' },
-    { id: 'purple', label: 'Purple', color: '#6331a1' },
-    { id: 'red', label: 'Red', color: '#b22224' },
-    { id: 'obsidian', label: 'Obsidian', color: '#1e1b20' },
+    { id: 'gold', label: 'Gold', color: '#cba526' },
+    { id: 'blue', label: 'Blue', color: '#1d48c1' },
+    { id: 'green', label: 'Green', color: '#198f50' },
+    { id: 'orange', label: 'Orange', color: '#cb6614' },
+    { id: 'pink', label: 'Pink', color: '#b91a61' },
+    { id: 'purple', label: 'Purple', color: '#6426b2' },
+    { id: 'red', label: 'Red', color: '#bb191d' },
+    { id: 'obsidian', label: 'Obsidian', color: '#0b090e' },
 ];
 
 // Web approximations of the colors in the Guild Emblemer reference screenshot.
@@ -93,22 +93,40 @@ function colorChannels(color) {
     return color.slice(1).match(/../g).map((channel) => Number.parseInt(channel, 16));
 }
 
-function shadeTrim(pixels, color) {
+function shadeTrim({ data: pixels, width, height }, color, obsidian) {
+    const highlightColor = obsidian ? [62, 61, 73] : color.map((channel) => Math.min(255, channel * 1.42 + 4));
+    const alphaMap = new Uint8Array(width * height);
+    for (let pixel = 0; pixel < alphaMap.length; pixel++) {
+        alphaMap[pixel] = pixels[pixel * 4 + 3];
+    }
+
     for (let index = 0; index < pixels.length; index += 4) {
-        const alpha = pixels[index + 3];
+        const pixel = index / 4;
+        const alpha = alphaMap[pixel];
         if (!alpha) continue;
 
+        const x = pixel % width;
+        const y = Math.floor(pixel / width);
+        const left = x > 0 ? alphaMap[pixel - 1] : 0;
+        const right = x < width - 1 ? alphaMap[pixel + 1] : 0;
+        const top = y > 0 ? alphaMap[pixel - width] : 0;
+        const bottom = y < height - 1 ? alphaMap[pixel + width] : 0;
+        const bevel = (right + bottom - left - top) / 510;
         const brightness = Math.max(pixels[index], pixels[index + 1], pixels[index + 2]);
-        // The source alpha carries part of the trim's shading. Use it for tone,
-        // and keep partial coverage only for the faint edges of the texture.
+        // Keep the source shading and use colored highlights along the top-left edges.
         const tone = (brightness * 0.75 + alpha * 0.25) / 255;
-        const shade = 0.26 + 0.74 * Math.min(tone / 0.62, 1);
-        const highlight = 0.4 * Math.max((tone - 0.62) / 0.38, 0) ** 1.5;
+        const shade = (0.26 + 0.74 * Math.min(tone / 0.62, 1)) * (1 + 0.16 * Math.min(bevel, 0));
+        const reflection = obsidian ? 0.2 * tone ** 2 : 0;
+        const highlight = reflection + 0.4 * Math.max((tone - 0.62) / 0.38, 0) ** 1.5 + 0.18 * Math.max(bevel, 0);
         for (let channel = 0; channel < 3; channel++) {
             const base = color[channel] * shade;
-            pixels[index + channel] = base + (242 - base) * highlight;
+            pixels[index + channel] = base + (highlightColor[channel] - base) * highlight;
         }
-        pixels[index + 3] = Math.min(255, alpha * 255 / 48);
+        // Thin the broad trim edges without wearing away the narrow strokes.
+        const coverage = Math.min(255, alpha * 255 / 48);
+        const innerCoverage = Math.min(coverage, Math.min(left, right, top, bottom) * 255 / 48);
+        const filledNeighbors = Number(left >= 48) + Number(right >= 48) + Number(top >= 48) + Number(bottom >= 48);
+        pixels[index + 3] = filledNeighbors >= 3 ? 0.45 * coverage + 0.55 * innerCoverage : coverage;
     }
 }
 
@@ -127,8 +145,8 @@ function tintImage(image, color, finish = 'cloth') {
     } else {
         const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const rgb = colorChannels(color);
-        if (finish === 'metal') {
-            shadeTrim(pixels.data, rgb);
+        if (finish === 'metal' || finish === 'obsidian') {
+            shadeTrim(pixels, rgb, finish === 'obsidian');
         } else {
             for (let index = 0; index < pixels.data.length; index += 4) {
                 if (!pixels.data[index + 3]) continue;
@@ -150,6 +168,30 @@ function tintImage(image, color, finish = 'cloth') {
     return canvas;
 }
 
+const scaledTrims = new WeakMap();
+
+function scaleTrim(image, trim, width, height) {
+    const tinted = tintImage(image, trim.color, trim.id === 'obsidian' ? 'obsidian' : 'metal');
+    const cached = scaledTrims.get(tinted);
+    if (cached?.width === width && cached.height === height) return cached;
+
+    const canvas = makeCanvas(width, height);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(tinted, 0, 0, width, height);
+    const pixels = ctx.getImageData(0, 0, width, height);
+    // Sharpen the middle of the edge transition without clipping faint details.
+    for (let index = 3; index < pixels.data.length; index += 4) {
+        const alpha = pixels.data[index] / 255;
+        if (alpha > 0 && alpha < 1) {
+            pixels.data[index] = 255 * (alpha + 1.8 * (alpha - 0.5) * alpha * (1 - alpha));
+        }
+    }
+    ctx.putImageData(pixels, 0, 0);
+    scaledTrims.set(tinted, canvas);
+    return canvas;
+}
+
 function drawLayer(ctx, wikiImage, importedImage, color, x, y, width, height, finish) {
     if (importedImage) {
         const scale = Math.min(width / importedImage.naturalWidth, height / importedImage.naturalHeight);
@@ -166,10 +208,10 @@ export function drawCape(canvas, design, images, masks) {
     const ctx = canvas.getContext('2d');
     const overlays = makeCanvas(128, 256);
     const layers = overlays.getContext('2d');
-    const trimColor = trims.find(({ id }) => id === design.trim).color;
+    const trim = trims.find(({ id }) => id === design.trim);
 
-    const height = canvas.height * 8 / 9;
-    const width = height / 2;
+    const width = Math.round(canvas.height * 4 / 9);
+    const height = width * 2;
     const x = (canvas.width - width) / 2;
     const y = (canvas.height - height) / 2;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -181,7 +223,7 @@ export function drawCape(canvas, design, images, masks) {
     layers.drawImage(images.shape, 0, 0);
     ctx.drawImage(overlays, x, y, width, height);
 
-    if (images.trim) ctx.drawImage(tintImage(images.trim, trimColor, 'metal'), x, y, width, height);
+    if (images.trim) ctx.drawImage(scaleTrim(images.trim, trim, width, height), x, y);
 
     if (images.emblem || masks.emblem) {
         const emblemColor = getDyeColor(design.emblemColor);
