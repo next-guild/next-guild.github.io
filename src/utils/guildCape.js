@@ -6,19 +6,19 @@ export const shapes = catalog.shapes;
 export const details = [none, ...catalog.details];
 export const emblems = [none, ...catalog.emblems];
 
-// Fixed trim tints estimated from the in-game cape examples.
+// Base tints calibrated against the trim images at https://wiki.guildwars.com/wiki/Cape.
 export const trims = [
     { id: 'normal', label: 'Normal' },
-    { id: 'bronze', label: 'Bronze', color: '#a6501e' },
-    { id: 'silver', label: 'Silver', color: '#b9b8c2' },
-    { id: 'gold', label: 'Gold', color: '#cba526' },
-    { id: 'blue', label: 'Blue', color: '#1d48c1' },
-    { id: 'green', label: 'Green', color: '#198f50' },
-    { id: 'orange', label: 'Orange', color: '#cb6614' },
-    { id: 'pink', label: 'Pink', color: '#b91a61' },
-    { id: 'purple', label: 'Purple', color: '#6426b2' },
-    { id: 'red', label: 'Red', color: '#bb191d' },
-    { id: 'obsidian', label: 'Obsidian', color: '#0b090e' },
+    { id: 'bronze', label: 'Bronze', color: '#7a3d1a' },
+    { id: 'silver', label: 'Silver', color: '#898b8e' },
+    { id: 'gold', label: 'Gold', color: '#a98d16' },
+    { id: 'blue', label: 'Blue', color: '#15328b' },
+    { id: 'green', label: 'Green', color: '#41944e' },
+    { id: 'orange', label: 'Orange', color: '#975018' },
+    { id: 'pink', label: 'Pink', color: '#841541' },
+    { id: 'purple', label: 'Purple', color: '#3e1a58' },
+    { id: 'red', label: 'Red', color: '#8e2022' },
+    { id: 'obsidian', label: 'Obsidian', color: '#17171b' },
 ];
 
 // Web approximations of the colors in the Guild Emblemer reference screenshot.
@@ -99,7 +99,8 @@ function smoothCoverage(value, start, end) {
 }
 
 function shadeTrim({ data: pixels, width, height }, color, obsidian) {
-    const highlightColor = obsidian ? [62, 61, 73] : color.map((channel) => Math.min(255, channel * 1.42 + 4));
+    const highlightColor = obsidian ? [132, 134, 144] : color.map((channel) => Math.min(255, channel * 1.42 + 4));
+    const highlightStart = obsidian ? 0.48 : 0.62;
     const alphaMap = new Uint8Array(width * height);
     const brightnessMap = new Uint8Array(width * height);
     for (let pixel = 0; pixel < alphaMap.length; pixel++) {
@@ -154,8 +155,9 @@ function shadeTrim({ data: pixels, width, height }, color, obsidian) {
         // Keep the source shading and use colored highlights along the top-left edges.
         const tone = (brightness * 0.75 + alpha * 0.25) / 255;
         const shade = (0.26 + 0.74 * Math.min(tone / 0.62, 1)) * (1 + 0.16 * Math.min(bevel, 0));
-        const reflection = obsidian ? 0.2 * tone ** 2 : 0;
-        const highlight = (reflection + 0.4 * Math.max((tone - 0.62) / 0.38, 0) ** 1.5 + 0.18 * Math.max(bevel, 0))
+        const reflection = obsidian ? 0.26 * tone ** 2 : 0;
+        const highlightTone = Math.max((tone - highlightStart) / (1 - highlightStart), 0);
+        const highlight = (reflection + 0.4 * highlightTone ** 1.5 + 0.18 * Math.max(bevel, 0))
             * (0.4 + 0.6 * opacity);
         for (let channel = 0; channel < 3; channel++) {
             const base = color[channel] * shade;
@@ -185,13 +187,21 @@ function tintImage(image, color, finish = 'cloth') {
             for (let index = 0; index < pixels.data.length; index += 4) {
                 if (!pixels.data[index + 3]) continue;
                 if (finish === 'emblem') pixels.data[index + 3] *= 1.6;
-                // The wiki textures use red for the dyeable cloth. Retain its brightness variation and alpha.
-                const brightness = Math.max(pixels.data[index], pixels.data[index + 1], pixels.data[index + 2]);
+                const red = pixels.data[index];
+                const neutral = Math.max(pixels.data[index + 1], pixels.data[index + 2]);
+                const brightness = Math.max(red, neutral);
                 const shade = brightness / 148;
+                // Shape textures include grey edging alongside the red dyeable cloth.
+                // Blend the dye across mixed pixels at the boundary between the two.
+                const dyeCoverage = finish === 'shape'
+                    ? smoothCoverage((red - neutral) / Math.max(brightness, 1), 0.12, 0.58)
+                    : 1;
                 for (let channel = 0; channel < 3; channel++) {
-                    pixels.data[index + channel] = shade <= 1
+                    const dyed = shade <= 1
                         ? rgb[channel] * shade
                         : rgb[channel] + (255 - rgb[channel]) * (shade - 1);
+                    const source = pixels.data[index + channel];
+                    pixels.data[index + channel] = source + (dyed - source) * dyeCoverage;
                 }
             }
         }
@@ -250,7 +260,7 @@ export function drawCape(canvas, design, images, masks) {
     const y = (canvas.height - height) / 2;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(tintImage(images.shape, getDyeColor(design.backgroundColor)), x, y, width, height);
+    ctx.drawImage(tintImage(images.shape, getDyeColor(design.backgroundColor), 'shape'), x, y, width, height);
 
     drawLayer(layers, images.detail, masks.detail?.image, getDyeColor(design.detailColor), 0, 0, 128, 256);
     layers.globalCompositeOperation = 'destination-in';
