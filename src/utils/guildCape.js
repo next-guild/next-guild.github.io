@@ -225,16 +225,10 @@ export function drawCape(canvas, design, images, masks) {
 
     if (images.emblem || masks.emblem) {
         const emblemColor = getDyeColor(design.emblemColor);
-        const [red, green, blue] = colorChannels(emblemColor);
-        const emblemLightness = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 
         layers.clearRect(0, 0, overlays.width, overlays.height);
         layers.globalCompositeOperation = 'source-over';
-        layers.save();
-        layers.shadowColor = emblemLightness < 110 ? '#fff4daaa' : '#100a1cdd';
-        layers.shadowBlur = 2.5;
         drawLayer(layers, images.emblem, masks.emblem?.image, emblemColor, 13, 30, 102, 102, 'emblem');
-        layers.restore();
         layers.globalCompositeOperation = 'destination-in';
         layers.drawImage(images.shape, 0, 0);
         ctx.drawImage(overlays, x, y, width, height);
