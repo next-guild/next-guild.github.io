@@ -104,56 +104,28 @@ function shadeTrim({ data: pixels, width, height }, color, obsidian) {
         : color.map((channel) => Math.min(255, channel * 1.18 + 52));
     const highlightStart = obsidian ? 0.53 : 0.62;
     const alphaMap = new Uint8Array(width * height);
-    const brightnessMap = new Uint8Array(width * height);
     for (let pixel = 0; pixel < alphaMap.length; pixel++) {
         alphaMap[pixel] = pixels[pixel * 4 + 3];
-        brightnessMap[pixel] = pixels[pixel * 4];
-    }
-
-    const coverageMap = alphaMap.slice();
-    // Close isolated holes using the surrounding trim's coverage and shading.
-    for (let y = 1; y < height - 1; y++) {
-        for (let x = 1; x < width - 1; x++) {
-            const pixel = y * width + x;
-            if (alphaMap[pixel] >= 48) continue;
-
-            const left = pixel - 1;
-            const right = pixel + 1;
-            const top = pixel - width;
-            const bottom = pixel + width;
-            const innerAlpha = Math.min(alphaMap[left], alphaMap[right], alphaMap[top], alphaMap[bottom]);
-            if (innerAlpha < 72) continue;
-
-            coverageMap[pixel] = innerAlpha;
-            brightnessMap[pixel] = (brightnessMap[left] + brightnessMap[right] + brightnessMap[top] + brightnessMap[bottom]) / 4;
-        }
     }
 
     for (let index = 0; index < pixels.length; index += 4) {
         const pixel = index / 4;
-        const alpha = coverageMap[pixel];
-        if (alpha <= 12) {
-            pixels[index + 3] = 0;
-            continue;
-        }
+        const alpha = alphaMap[pixel];
+        if (!alpha) continue;
 
         const x = pixel % width;
         const y = Math.floor(pixel / width);
-        const left = x > 0 ? coverageMap[pixel - 1] : 0;
-        const right = x < width - 1 ? coverageMap[pixel + 1] : 0;
-        const top = y > 0 ? coverageMap[pixel - width] : 0;
-        const bottom = y < height - 1 ? coverageMap[pixel + width] : 0;
-        const innerAlpha = Math.min(left, right, top, bottom);
-        const filledNeighbors = Number(left >= 48) + Number(right >= 48) + Number(top >= 48) + Number(bottom >= 48);
-        // Suppress faint fringe pixels and thin wide edges while retaining intact fine strokes.
-        const coverage = smoothCoverage(alpha, filledNeighbors <= 1 ? 20 : 12, 58);
-        const innerCoverage = Math.min(coverage, smoothCoverage(innerAlpha, 12, 58));
-        const opacity = filledNeighbors >= 3 ? 0.45 * coverage + 0.55 * innerCoverage : coverage;
+        const left = x > 0 ? alphaMap[pixel - 1] : 0;
+        const right = x < width - 1 ? alphaMap[pixel + 1] : 0;
+        const top = y > 0 ? alphaMap[pixel - width] : 0;
+        const bottom = y < height - 1 ? alphaMap[pixel + width] : 0;
+        // Boost the source mask while letting its partially covered edges fade smoothly.
+        const opacity = 1 - (1 - Math.min(alpha / 128, 1)) ** 2;
         pixels[index + 3] = 255 * opacity;
 
         const bevel = (right + bottom - left - top) / 510;
         // The source trim textures store the shading in the red channel.
-        const brightness = brightnessMap[pixel];
+        const brightness = pixels[index];
         // Keep the source shading and use colored highlights along the top-left edges.
         const tone = (brightness * 0.75 + alpha * 0.25) / 255;
         const shade = (0.26 + 0.74 * Math.min(tone / 0.62, 1)) * (1 + 0.16 * Math.min(bevel, 0));
@@ -197,7 +169,7 @@ function tintImage(image, color, finish = 'cloth') {
                 // Shape textures include grey edging alongside the red dyeable cloth.
                 // Blend the dye across mixed pixels at the boundary between the two.
                 const dyeCoverage = finish === 'shape'
-                    ? smoothCoverage((red - neutral) / Math.max(brightness, 1), 0.12, 0.58)
+                    ? smoothCoverage((red - neutral) / Math.max(brightness, 1), 0, 0.7)
                     : 1;
                 for (let channel = 0; channel < 3; channel++) {
                     const dyed = shade <= 1
@@ -212,30 +184,6 @@ function tintImage(image, color, finish = 'cloth') {
     }
 
     tintedImages.set(image, { color, finish, canvas });
-    return canvas;
-}
-
-const scaledTrims = new WeakMap();
-
-function scaleTrim(image, trim, width, height) {
-    const tinted = tintImage(image, trim.color, trim.id === 'obsidian' ? 'obsidian' : 'metal');
-    const cached = scaledTrims.get(tinted);
-    if (cached?.width === width && cached.height === height) return cached;
-
-    const canvas = makeCanvas(width, height);
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.imageSmoothingQuality = 'low';
-    ctx.drawImage(tinted, 0, 0, width, height);
-    const pixels = ctx.getImageData(0, 0, width, height);
-    // Tighten the edge transition after scaling while keeping the silhouette antialiased.
-    for (let index = 3; index < pixels.data.length; index += 4) {
-        const alpha = pixels.data[index] / 255;
-        if (alpha > 0 && alpha < 1) {
-            pixels.data[index] = 255 * smoothCoverage(alpha, 0.12, 0.88);
-        }
-    }
-    ctx.putImageData(pixels, 0, 0);
-    scaledTrims.set(tinted, canvas);
     return canvas;
 }
 
@@ -270,7 +218,10 @@ export function drawCape(canvas, design, images, masks) {
     layers.drawImage(images.shape, 0, 0);
     ctx.drawImage(overlays, x, y, width, height);
 
-    if (images.trim) ctx.drawImage(scaleTrim(images.trim, trim, width, height), x, y);
+    if (images.trim) {
+        const finish = trim.id === 'obsidian' ? 'obsidian' : 'metal';
+        ctx.drawImage(tintImage(images.trim, trim.color, finish), x, y, width, height);
+    }
 
     if (images.emblem || masks.emblem) {
         const emblemColor = getDyeColor(design.emblemColor);
