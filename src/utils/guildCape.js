@@ -98,6 +98,27 @@ function smoothCoverage(value, start, end) {
     return coverage ** 2 * (3 - 2 * coverage);
 }
 
+function getEmblemOpaqueAlpha(pixels) {
+    const minSampleAlpha = 24;
+    const maxOpaqueAlpha = 153;
+    const histogram = new Uint32Array(256);
+    let samples = 0;
+    for (let index = 3; index < pixels.length; index += 4) {
+        const alpha = pixels[index];
+        if (alpha < minSampleAlpha) continue;
+        histogram[alpha]++;
+        samples++;
+    }
+
+    // Sample the main strokes while ignoring faint pixels around the artwork.
+    let target = Math.ceil(samples * 0.6);
+    for (let alpha = minSampleAlpha; alpha < maxOpaqueAlpha && samples > 0; alpha++) {
+        target -= histogram[alpha];
+        if (target <= 0) return alpha;
+    }
+    return maxOpaqueAlpha;
+}
+
 function shadeTrim({ data: pixels, width, height }, color, obsidian) {
     const highlightColor = obsidian
         ? [132, 134, 144]
@@ -159,9 +180,13 @@ function tintImage(image, color, finish = 'cloth') {
         if (finish === 'metal' || finish === 'obsidian') {
             shadeTrim(pixels, rgb, finish === 'obsidian');
         } else {
+            const opaqueAlpha = finish === 'emblem' ? getEmblemOpaqueAlpha(pixels.data) : 0;
             for (let index = 0; index < pixels.data.length; index += 4) {
-                if (!pixels.data[index + 3]) continue;
-                if (finish === 'emblem') pixels.data[index + 3] *= 1.6;
+                const alpha = pixels.data[index + 3];
+                if (!alpha) continue;
+                if (opaqueAlpha) pixels.data[index + 3] = 255 * smoothCoverage(alpha, 0, opaqueAlpha);
+                // The cape textures use 253 for solid cloth.
+                if (finish === 'shape') pixels.data[index + 3] = alpha * 255 / 253;
                 const red = pixels.data[index];
                 const neutral = Math.max(pixels.data[index + 1], pixels.data[index + 2]);
                 const brightness = Math.max(red, neutral);
@@ -209,9 +234,10 @@ export function drawCape(canvas, design, images, masks) {
     const height = width * 2;
     const x = (canvas.width - width) / 2;
     const y = (canvas.height - height) / 2;
+    const capeShape = tintImage(images.shape, getDyeColor(design.backgroundColor), 'shape');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(tintImage(images.shape, getDyeColor(design.backgroundColor), 'shape'), x, y, width, height);
+    ctx.drawImage(capeShape, x, y, width, height);
 
     drawLayer(layers, images.detail, masks.detail?.image, getDyeColor(design.detailColor), 0, 0, 128, 256);
     layers.globalCompositeOperation = 'destination-in';
@@ -230,7 +256,7 @@ export function drawCape(canvas, design, images, masks) {
         layers.globalCompositeOperation = 'source-over';
         drawLayer(layers, images.emblem, masks.emblem?.image, emblemColor, 13, 30, 102, 102, 'emblem');
         layers.globalCompositeOperation = 'destination-in';
-        layers.drawImage(images.shape, 0, 0);
+        layers.drawImage(capeShape, 0, 0);
         ctx.drawImage(overlays, x, y, width, height);
     }
 }
