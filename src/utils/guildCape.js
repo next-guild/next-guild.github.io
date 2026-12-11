@@ -18,7 +18,7 @@ export const trims = [
     { id: 'pink', label: 'Pink', color: '#841541' },
     { id: 'purple', label: 'Purple', color: '#3e1a58' },
     { id: 'red', label: 'Red', color: '#8e2022' },
-    { id: 'obsidian', label: 'Obsidian', color: '#17171b' },
+    { id: 'obsidian', label: 'Obsidian', color: '#121115' },
 ];
 
 // Web approximations of the colors in the Guild Emblemer reference screenshot.
@@ -99,8 +99,10 @@ function smoothCoverage(value, start, end) {
 }
 
 function shadeTrim({ data: pixels, width, height }, color, obsidian) {
-    const highlightColor = obsidian ? [132, 134, 144] : color.map((channel) => Math.min(255, channel * 1.42 + 4));
-    const highlightStart = obsidian ? 0.48 : 0.62;
+    const highlightColor = obsidian
+        ? [132, 134, 144]
+        : color.map((channel) => Math.min(255, channel * 1.18 + 52));
+    const highlightStart = obsidian ? 0.53 : 0.62;
     const alphaMap = new Uint8Array(width * height);
     const brightnessMap = new Uint8Array(width * height);
     for (let pixel = 0; pixel < alphaMap.length; pixel++) {
@@ -155,7 +157,8 @@ function shadeTrim({ data: pixels, width, height }, color, obsidian) {
         // Keep the source shading and use colored highlights along the top-left edges.
         const tone = (brightness * 0.75 + alpha * 0.25) / 255;
         const shade = (0.26 + 0.74 * Math.min(tone / 0.62, 1)) * (1 + 0.16 * Math.min(bevel, 0));
-        const reflection = obsidian ? 0.26 * tone ** 2 : 0;
+        // Reflect more light from the raised parts of the colored trim.
+        const reflection = obsidian ? 0.22 * tone ** 2 : 0.24 * smoothCoverage(tone, 0.48, 0.88);
         const highlightTone = Math.max((tone - highlightStart) / (1 - highlightStart), 0);
         const highlight = (reflection + 0.4 * highlightTone ** 1.5 + 0.18 * Math.max(bevel, 0))
             * (0.4 + 0.6 * opacity);
