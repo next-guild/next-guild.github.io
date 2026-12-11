@@ -93,40 +93,74 @@ function colorChannels(color) {
     return color.slice(1).match(/../g).map((channel) => Number.parseInt(channel, 16));
 }
 
+function smoothCoverage(value, start, end) {
+    const coverage = Math.max(0, Math.min(1, (value - start) / (end - start)));
+    return coverage ** 2 * (3 - 2 * coverage);
+}
+
 function shadeTrim({ data: pixels, width, height }, color, obsidian) {
     const highlightColor = obsidian ? [62, 61, 73] : color.map((channel) => Math.min(255, channel * 1.42 + 4));
     const alphaMap = new Uint8Array(width * height);
+    const brightnessMap = new Uint8Array(width * height);
     for (let pixel = 0; pixel < alphaMap.length; pixel++) {
         alphaMap[pixel] = pixels[pixel * 4 + 3];
+        brightnessMap[pixel] = pixels[pixel * 4];
+    }
+
+    const coverageMap = alphaMap.slice();
+    // Close isolated holes using the surrounding trim's coverage and shading.
+    for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+            const pixel = y * width + x;
+            if (alphaMap[pixel] >= 48) continue;
+
+            const left = pixel - 1;
+            const right = pixel + 1;
+            const top = pixel - width;
+            const bottom = pixel + width;
+            const innerAlpha = Math.min(alphaMap[left], alphaMap[right], alphaMap[top], alphaMap[bottom]);
+            if (innerAlpha < 72) continue;
+
+            coverageMap[pixel] = innerAlpha;
+            brightnessMap[pixel] = (brightnessMap[left] + brightnessMap[right] + brightnessMap[top] + brightnessMap[bottom]) / 4;
+        }
     }
 
     for (let index = 0; index < pixels.length; index += 4) {
         const pixel = index / 4;
-        const alpha = alphaMap[pixel];
-        if (!alpha) continue;
+        const alpha = coverageMap[pixel];
+        if (alpha <= 12) {
+            pixels[index + 3] = 0;
+            continue;
+        }
 
         const x = pixel % width;
         const y = Math.floor(pixel / width);
-        const left = x > 0 ? alphaMap[pixel - 1] : 0;
-        const right = x < width - 1 ? alphaMap[pixel + 1] : 0;
-        const top = y > 0 ? alphaMap[pixel - width] : 0;
-        const bottom = y < height - 1 ? alphaMap[pixel + width] : 0;
+        const left = x > 0 ? coverageMap[pixel - 1] : 0;
+        const right = x < width - 1 ? coverageMap[pixel + 1] : 0;
+        const top = y > 0 ? coverageMap[pixel - width] : 0;
+        const bottom = y < height - 1 ? coverageMap[pixel + width] : 0;
+        const innerAlpha = Math.min(left, right, top, bottom);
+        const filledNeighbors = Number(left >= 48) + Number(right >= 48) + Number(top >= 48) + Number(bottom >= 48);
+        // Suppress faint fringe pixels and thin wide edges while retaining intact fine strokes.
+        const coverage = smoothCoverage(alpha, filledNeighbors <= 1 ? 20 : 12, 58);
+        const innerCoverage = Math.min(coverage, smoothCoverage(innerAlpha, 12, 58));
+        const opacity = filledNeighbors >= 3 ? 0.45 * coverage + 0.55 * innerCoverage : coverage;
+        pixels[index + 3] = 255 * opacity;
+
         const bevel = (right + bottom - left - top) / 510;
-        const brightness = Math.max(pixels[index], pixels[index + 1], pixels[index + 2]);
+        // The source trim textures store the shading in the red channel.
+        const brightness = brightnessMap[pixel];
         // Keep the source shading and use colored highlights along the top-left edges.
         const tone = (brightness * 0.75 + alpha * 0.25) / 255;
         const shade = (0.26 + 0.74 * Math.min(tone / 0.62, 1)) * (1 + 0.16 * Math.min(bevel, 0));
         const reflection = obsidian ? 0.2 * tone ** 2 : 0;
-        const highlight = reflection + 0.4 * Math.max((tone - 0.62) / 0.38, 0) ** 1.5 + 0.18 * Math.max(bevel, 0);
+        const highlight = (reflection + 0.4 * Math.max((tone - 0.62) / 0.38, 0) ** 1.5 + 0.18 * Math.max(bevel, 0))
+            * (0.4 + 0.6 * opacity);
         for (let channel = 0; channel < 3; channel++) {
             const base = color[channel] * shade;
             pixels[index + channel] = base + (highlightColor[channel] - base) * highlight;
         }
-        // Thin the broad trim edges without wearing away the narrow strokes.
-        const coverage = Math.min(255, alpha * 255 / 48);
-        const innerCoverage = Math.min(coverage, Math.min(left, right, top, bottom) * 255 / 48);
-        const filledNeighbors = Number(left >= 48) + Number(right >= 48) + Number(top >= 48) + Number(bottom >= 48);
-        pixels[index + 3] = filledNeighbors >= 3 ? 0.45 * coverage + 0.55 * innerCoverage : coverage;
     }
 }
 
@@ -177,14 +211,14 @@ function scaleTrim(image, trim, width, height) {
 
     const canvas = makeCanvas(width, height);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingQuality = 'low';
     ctx.drawImage(tinted, 0, 0, width, height);
     const pixels = ctx.getImageData(0, 0, width, height);
-    // Sharpen the middle of the edge transition without clipping faint details.
+    // Tighten the edge transition after scaling while keeping the silhouette antialiased.
     for (let index = 3; index < pixels.data.length; index += 4) {
         const alpha = pixels.data[index] / 255;
         if (alpha > 0 && alpha < 1) {
-            pixels.data[index] = 255 * (alpha + 1.8 * (alpha - 0.5) * alpha * (1 - alpha));
+            pixels.data[index] = 255 * smoothCoverage(alpha, 0.12, 0.88);
         }
     }
     ctx.putImageData(pixels, 0, 0);
